@@ -9,6 +9,7 @@ final class Notifications {
 	private static $before = array();
 	private static $deferred = array();
 	private static $cancelled = array();
+	private static $roadmap_writes = array();
 
 	public static function boot() {
 		add_action( 'pre_post_update', array( __CLASS__, 'capture' ) );
@@ -16,6 +17,8 @@ final class Notifications {
 		add_action( 'yoohw_feature_requests_submitted', array( __CLASS__, 'submitted' ) );
 		add_action( 'yoohw_feature_requests_before_update', array( __CLASS__, 'begin' ) );
 		add_action( 'yoohw_feature_requests_updated', array( __CLASS__, 'complete' ) );
+		add_action( 'added_post_meta', array( __CLASS__, 'track_roadmap_write' ), 10, 4 );
+		add_action( 'updated_post_meta', array( __CLASS__, 'track_roadmap_write' ), 10, 4 );
 		add_action( self::RETRY, array( __CLASS__, 'deliver' ), 10, 3 );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'settings_changed' ) );
@@ -53,16 +56,23 @@ final class Notifications {
 		}
 	}
 
+	public static function track_roadmap_write( $meta_id, $id, $key, $value ) {
+		if ( Requests::META_STATE === $key && isset( self::$before[ $id ] ) ) {
+			self::$roadmap_writes[ $id ] = $value;
+		}
+	}
+
 	public static function complete( $id ) {
 		$before = self::$before[ $id ] ?? null;
 		$cancelled = isset( self::$cancelled[ $id ] );
-		unset( self::$before[ $id ], self::$deferred[ $id ], self::$cancelled[ $id ] );
+		$roadmap_write = self::$roadmap_writes[ $id ] ?? null;
+		unset( self::$before[ $id ], self::$deferred[ $id ], self::$cancelled[ $id ], self::$roadmap_writes[ $id ] );
 		if ( ! $before || $cancelled || Requests::TYPE !== get_post_type( $id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) { return; }
 		$after = self::snapshot( $id );
 		if ( $before === $after || in_array( $before['status'], array( 'trash', 'auto-draft' ), true ) || ! in_array( $after['status'], array( 'pending', 'publish', 'draft' ), true ) ) { return; }
 		$config = self::config();
 		$moderation = $before['status'] !== $after['status'] && in_array( $after['status'], array( 'publish', 'draft' ), true ) && $config['moderation'];
-		$roadmap = 'publish' === $after['status'] && $before['state'] !== $after['state'] && in_array( $after['state'], array( 'planned', 'in_progress', 'released', 'declined' ), true ) && $config['roadmap'];
+		$roadmap = 'publish' === $after['status'] && $roadmap_write === $after['state'] && $before['state'] !== $after['state'] && in_array( $after['state'], array( 'planned', 'in_progress', 'released', 'declined' ), true ) && $config['roadmap'];
 		if ( $moderation || $roadmap ) {
 			self::queue( $id, 'update', array( 'moderation' => (bool) $moderation, 'roadmap' => (bool) $roadmap ), $after );
 		}
