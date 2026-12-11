@@ -35,6 +35,7 @@ final class Requests {
 			'under_review' => __( 'Under Review', 'yoohw-feature-requests' ),
 			'planned'      => __( 'Planned', 'yoohw-feature-requests' ),
 			'in_progress'  => __( 'In Progress', 'yoohw-feature-requests' ),
+			'completed'    => __( 'Completed', 'yoohw-feature-requests' ),
 			'released'     => __( 'Released', 'yoohw-feature-requests' ),
 			'declined'     => __( 'Declined', 'yoohw-feature-requests' ),
 		);

@@ -79,6 +79,15 @@ $check( 2 === count( $mail ), 'Uncompleted multi-step adapter operation suppress
 N::cancel( $partial ); do_action( 'yoohw_feature_requests_updated', $partial );
 $check( 2 === count( $mail ), 'Cancelled operation does not flush at completion' );
 
+$concurrent = $seed( 'publish', 'under_review' );
+do_action( 'yoohw_feature_requests_before_update', $concurrent );
+// Simulate a sync worker updating the roadmap in another request.
+global $wpdb;
+$wpdb->update( $wpdb->postmeta, array( 'meta_value' => 'planned' ), array( 'post_id' => $concurrent, 'meta_key' => Requests::META_STATE ) );
+wp_cache_delete( $concurrent, 'post_meta' );
+do_action( 'yoohw_feature_requests_updated', $concurrent );
+$check( 2 === count( $mail ), 'A concurrent roadmap write does not send mail through a different completed save' );
+
 $mail = array(); $retry = $seed(); $accept = false; $review( $retry, 'publish', 'planned' ); $pending = $job( $retry );
 $check( 1 === count( $mail ) && 1 === $pending['attempts'] && 'pending' === $pending['result'] && (bool) wp_next_scheduled( N::RETRY, array( $retry, 'update', $pending['token'] ) ), 'Failed transport preserves successful request and schedules bounded retry' );
 N::deliver( $retry, 'update', $pending['token'] ); N::deliver( $retry, 'update', $pending['token'] ); N::deliver( $retry, 'update', $pending['token'] );

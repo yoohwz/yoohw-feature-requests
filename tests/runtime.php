@@ -181,6 +181,9 @@ $assert( $old_meta === $meta_values( $request ), 'An invalid reference URL leave
 $_POST = array_merge( $details, array( 'yfr_details_nonce' => wp_create_nonce( 'yfr_details_' . $request ) ) );
 Admin::save( $request, get_post( $request ) );
 $assert( array( 'integration', 'planned', 'https://example.test/updated' ) === $meta_values( $request ), 'A valid moderator save persists allowlisted details.' );
+$_POST['yfr_state'] = 'completed';
+Admin::save( $request, get_post( $request ) );
+$assert( 'completed' === get_post_meta( $request, Requests::META_STATE, true ) && Requests::states()['completed'] === Requests::state_label( $request ), 'A moderator can save Completed as a roadmap state distinct from Released.' );
 $updated_meta = $meta_values( $request );
 wp_set_current_user( $owner );
 $_POST = array_merge( $details, array( 'yfr_state' => 'released', 'yfr_details_nonce' => wp_create_nonce( 'yfr_details_' . $request ) ) );
