@@ -180,5 +180,22 @@ $check( false !== strpos( $rendered['message'], 'background-color:#abc123' ) && 
 $invalid_palette = static function ( $theme ) { $theme['primary'] = 'red; background-image:url(https://outside.example.test)'; return $theme; };
 add_filter( 'yoohw_feature_requests_email_palette', $invalid_palette ); $themed = $seed(); $review( $themed, 'publish', 'planned' ); $rendered = end( $mail ); remove_filter( 'yoohw_feature_requests_email_palette', $invalid_palette );
 $check( false !== strpos( $rendered['message'], 'background-color:#2563eb' ) && false === strpos( $rendered['message'], 'background-image' ), 'Invalid theme color safely falls back without CSS injection' );
+$synced = $seed( 'publish', 'in_progress' );
+$mail = array();
+update_post_meta( $synced, Requests::META_STATE, 'completed' );
+do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'in_progress', 'completed' );
+$check( 1 === count( $mail ) && get_userdata( $owner )->user_email === $mail[0]['to']
+	&& false !== strpos( $mail[0]['subject'], 'Completed' ) && false !== strpos( $mail[0]['message'], 'release notes' )
+	&& false === strpos( $mail[0]['message'], 'PRIVATE BODY' ), 'An integration roadmap completion emails only the author with Completed copy' );
+do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'completed', 'completed' );
+do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'completed', 'under_review' );
+do_action( 'yoohw_feature_requests_roadmap_changed', $seed( 'draft', 'completed' ), 'in_progress', 'completed' );
+$check( 1 === count( $mail ), 'Unchanged, stale or unpublished integration events send nothing' );
+$settings = N::config();
+update_option( N::OPTION, array_replace( $settings, array( 'roadmap' => 0 ) ) );
+update_post_meta( $synced, Requests::META_STATE, 'under_review' );
+do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'completed', 'under_review' );
+$check( 1 === count( $mail ), 'Integration updates honor the roadmap notification switch' );
+update_option( N::OPTION, $settings );
 remove_filter( 'pre_wp_mail', $intercept, PHP_INT_MAX );
 echo 'Notification assertions passed: ' . $checks . "\n";

@@ -17,6 +17,7 @@ final class Notifications {
 		add_action( 'yoohw_feature_requests_submitted', array( __CLASS__, 'submitted' ) );
 		add_action( 'yoohw_feature_requests_before_update', array( __CLASS__, 'begin' ) );
 		add_action( 'yoohw_feature_requests_updated', array( __CLASS__, 'complete' ) );
+		add_action( 'yoohw_feature_requests_roadmap_changed', array( __CLASS__, 'roadmap_changed' ), 10, 3 );
 		add_action( 'added_post_meta', array( __CLASS__, 'track_roadmap_write' ), 10, 4 );
 		add_action( 'updated_post_meta', array( __CLASS__, 'track_roadmap_write' ), 10, 4 );
 		add_action( self::RETRY, array( __CLASS__, 'deliver' ), 10, 3 );
@@ -75,6 +76,18 @@ final class Notifications {
 		$roadmap = 'publish' === $after['status'] && $roadmap_write === $after['state'] && $before['state'] !== $after['state'] && in_array( $after['state'], array( 'planned', 'in_progress', 'released', 'declined' ), true ) && $config['roadmap'];
 		if ( $moderation || $roadmap ) {
 			self::queue( $id, 'update', array( 'moderation' => (bool) $moderation, 'roadmap' => (bool) $roadmap ), $after );
+		}
+	}
+
+	/** Notify after an integration has committed a roadmap change. */
+	public static function roadmap_changed( $id, $previous, $target ) {
+		if ( $previous === $target || ! isset( Requests::states()[ $previous ], Requests::states()[ $target ] )
+			|| Requests::TYPE !== get_post_type( $id ) || ! self::config()['roadmap'] ) {
+			return;
+		}
+		$after = self::snapshot( $id );
+		if ( array( 'status' => 'publish', 'state' => $target ) === $after ) {
+			self::queue( $id, 'update', array( 'moderation' => false, 'roadmap' => true ), $after );
 		}
 	}
 
@@ -179,6 +192,7 @@ final class Notifications {
 					'under_review' => __( 'The suggestion is being reviewed. Approval does not promise implementation, a delivery date or paid work.', 'yoohw-feature-requests' ),
 					'planned' => __( 'The suggestion is included in the current plan. Scope and timing may change. Approval does not promise implementation, a delivery date or paid work.', 'yoohw-feature-requests' ),
 					'in_progress' => __( 'The roadmap now shows work in progress for this suggestion. Follow the request for the latest status; timing may change.', 'yoohw-feature-requests' ),
+					'completed' => __( 'Work on this suggestion is complete. Follow the related product’s release notes for availability.', 'yoohw-feature-requests' ),
 					'released' => __( 'This suggestion is now marked as released. Refer to the related product\'s release notes for availability and update instructions.', 'yoohw-feature-requests' ),
 					'declined' => __( 'This suggestion is not planned for implementation at this time. Thank you for helping us understand what you need.', 'yoohw-feature-requests' ),
 				);
