@@ -228,15 +228,6 @@ final class Notifications {
 			$value = is_array( $theme ) && isset( $theme[ $key ] ) && is_string( $theme[ $key ] ) ? sanitize_hex_color( $theme[ $key ] ) : '';
 			$theme_colors[ $key ] = $value ?: $fallback;
 		}
-		$colors = array(
-			'pending' => array( '#fef3c7', '#78350f' ),
-			'publish' => array( '#dcfce7', '#14532d' ),
-			'draft' => array( '#f1f5f9', '#334155' ),
-			'planned' => array( '#dbeafe', '#1e3a8a' ),
-			'in_progress' => array( '#fef3c7', '#78350f' ),
-			'released' => array( '#dcfce7', '#14532d' ),
-			'declined' => array( '#fee2e2', '#7f1d1d' ),
-		);
 		$statuses = array();
 		if ( in_array( $type, array( 'new', 'receipt' ), true ) || ! empty( $job['events']['moderation'] ) ) {
 			$statuses[] = array( __( 'Moderation:', 'yoohw-feature-requests' ), Requests::moderation_label( (object) array( 'post_status' => $job['after']['status'] ) ), $job['after']['status'] );
@@ -251,8 +242,8 @@ final class Notifications {
 		$html .= '<p style="margin:0 0 6px;font-size:12px;font-weight:700;color:' . esc_attr( $theme_colors['muted'] ) . ';">' . esc_html( sprintf( __( 'REQUEST #%d', 'yoohw-feature-requests' ), $id ) ) . '</p>';
 		$html .= '<h2 style="margin:0 0 16px;font-size:19px;line-height:1.4;font-weight:700;color:' . esc_attr( $theme_colors['text'] ) . ';overflow-wrap:anywhere;">' . esc_html( $job['title'] ) . '</h2>';
 		foreach ( $statuses as $row ) {
-			$palette = $colors[ $row[2] ] ?? array( '#f1f5f9', '#334155' );
-			$html .= '<p style="margin:10px 0 0;font-size:13px;"><span style="color:' . esc_attr( $theme_colors['muted'] ) . ';">' . esc_html( $row[0] ) . '</span> <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;background-color:' . esc_attr( $palette[0] ) . ';color:' . esc_attr( $palette[1] ) . ';">' . esc_html( $row[1] ) . '</span></p>';
+			$html .= '<p style="margin:10px 0 0;font-size:13px;"><span style="color:' . esc_attr( $theme_colors['muted'] ) . ';">' . esc_html( $row[0] ) . '</span> '
+				. Requests::status_badge( $row[2], $row[1] ) . '</p>';
 		}
 		$html .= '</td></tr></table>';
 		foreach ( $details as $detail ) { $html .= '<p style="margin:0 0 20px;color:' . esc_attr( $theme_colors['muted'] ) . ';">' . esc_html( $detail ) . '</p>'; }

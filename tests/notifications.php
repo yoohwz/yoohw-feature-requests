@@ -187,6 +187,11 @@ do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'in_progress', 'co
 $check( 1 === count( $mail ) && get_userdata( $owner )->user_email === $mail[0]['to']
 	&& false !== strpos( $mail[0]['subject'], 'Completed' ) && false !== strpos( $mail[0]['message'], 'release notes' )
 	&& false === strpos( $mail[0]['message'], 'PRIVATE BODY' ), 'An integration roadmap completion emails only the author with Completed copy' );
+$completed_badge = Requests::status_badge( 'completed', 'Completed' );
+$released_badge = Requests::status_badge( 'released', 'Released' );
+$check( false !== strpos( $mail[0]['message'], $completed_badge )
+	&& false !== strpos( $completed_badge, 'background-color:#f5f3ff' )
+	&& false !== strpos( $released_badge, 'background-color:#f0fdf4' ), 'Completed email uses the shared violet badge and Released keeps its distinct green badge' );
 do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'completed', 'completed' );
 do_action( 'yoohw_feature_requests_roadmap_changed', $synced, 'completed', 'under_review' );
 do_action( 'yoohw_feature_requests_roadmap_changed', $seed( 'draft', 'completed' ), 'in_progress', 'completed' );
