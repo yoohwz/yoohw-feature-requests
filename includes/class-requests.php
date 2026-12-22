@@ -303,4 +303,38 @@ final class Requests {
 	public static function state_label( $id ) {
 		return self::states()[ get_post_meta( $id, self::META_STATE, true ) ] ?? self::states()['under_review'];
 	}
+
+	/** Shared badge for Workspace and email clients that depend on inline styles. */
+	public static function status_badge( $state, $label ) {
+		$tones = array(
+			'neutral' => array( '#f1f5f9', '#334155', '#cbd5e1' ),
+			'amber'   => array( '#fffbeb', '#92400e', '#fcd34d' ),
+			'blue'    => array( '#eff6ff', '#1e40af', '#bfdbfe' ),
+			'cyan'    => array( '#ecfeff', '#155e75', '#a5f3fc' ),
+			'violet'  => array( '#f5f3ff', '#5b21b6', '#ddd6fe' ),
+			'green'   => array( '#f0fdf4', '#166534', '#bbf7d0' ),
+			'red'     => array( '#fef2f2', '#991b1b', '#fecaca' ),
+		);
+		$states = array(
+			'pending'     => 'amber',
+			'publish'     => 'green',
+			'draft'       => 'red',
+			'future'      => 'blue',
+			'planned'     => 'blue',
+			'in_progress' => 'cyan',
+			'completed'   => 'violet',
+			'released'    => 'green',
+			'declined'    => 'red',
+		);
+		list( $fill, $text, $border ) = $tones[ $states[ $state ] ?? 'neutral' ];
+		$style = 'display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:middle;'
+			. 'padding:3px 9px;border-radius:999px;font:700 12px/1.45 Arial,Helvetica,sans-serif;'
+			. 'background-color:' . $fill . ';color:' . $text . ';border:1px solid ' . $border . ';';
+		$dot = 'display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;'
+			. 'vertical-align:1px;background-color:' . $text . ';';
+
+		return '<span class="yfr-status-badge yfr-status-' . esc_attr( sanitize_html_class( $state ) ) . '" style="' . esc_attr( $style ) . '">'
+			. '<span aria-hidden="true" style="' . esc_attr( $dot ) . '"></span>'
+			. esc_html( $label ) . '</span>';
+	}
 }
